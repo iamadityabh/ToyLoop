@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client"
+  output = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Toy {
+  id            Int @id @default(autoincrement())
+  slug          String @unique
+  name          String
+  description   String
+  category      String
+  imageUrl      String
+  minAge        Int
+  maxAge        Int
+  originalPrice Int
+  deposit       Int
+  isListed      Boolean @default(true)
+  prices        RentalPrice[]
+  rentals       Rental[]
+  feedback      Feedback[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model RentalPrice {
+  id           Int @id @default(autoincrement())
+  toyId        Int
+  toy          Toy @relation(fields: [toyId], references: [id])
+  durationDays Int
+  price        Int
+  @@unique([toyId, durationDays])
+}
+
+model Rental {
+  id             Int @id @default(autoincrement())
+  toyId          Int
+  toy            Toy @relation(fields: [toyId], references: [id])
+  customerName   String
+  customerEmail  String
+  durationDays   Int
+  rentalAmount   Int
+  depositAmount  Int
+  status         String @default("ACTIVE")
+  startAt        DateTime @default(now())
+  dueAt          DateTime
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  @@index([toyId, status])
+}
+
+model Feedback {
+  id              Int @id @default(autoincrement())
+  toyId           Int?
+  toy             Toy? @relation(fields: [toyId], references: [id])
+  title           String
+  message         String
+  category        String?
+  priority        String?
+  summary         String?
+  suggestedAction String?
+  status          String @default("OPEN")
+  analysisStatus  String @default("PENDING")
+  analysisSource  String?
+  duplicateOfId   Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model ErrorEvent {
+  id              Int @id @default(autoincrement())
+  fingerprint     String @unique
+  message         String
+  route           String
+  source          String
+  severity        String
+  occurrenceCount Int @default(1)
+  firstSeenAt     DateTime @default(now())
+  lastSeenAt      DateTime @updatedAt
+}
+
+model Alert {
+  id          Int @id @default(autoincrement())
+  fingerprint String @unique
+  kind        String
+  referenceId Int
+  status      String @default("PENDING")
+  lastSentAt  DateTime?
+  createdAt   DateTime @default(now())
+}
+
+model Job {
+  id        Int @id @default(autoincrement())
+  type      String
+  payload   String
+  status    String @default("PENDING")
+  attempts  Int @default(0)
+  runAfter  DateTime @default(now())
+  lockedAt  DateTime?
+  lastError String?
+  createdAt DateTime @default(now())
+  @@index([status, runAfter])
+}
+
+model WorkerState {
+  id        String @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
